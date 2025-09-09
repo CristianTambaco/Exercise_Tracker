@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rastreador de Ejercicios</title>
+  <!-- Enlace al archivo CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Rastreador de Ejercicios</h1>
+
+  <!-- Crear Usuario -->
+  <h2>Crear Usuario</h2>
+  <h5>POST /api/users</h5>
+  <form id="create-user-form">
+    <input type="text" id="username" placeholder="Nombre de usuario" required>
+    <button type="submit">Crear Usuario</button>
+  </form>
+  
+  <div class="user-list">
+    <h3>Usuarios</h3>
+    <h5>GET /api/users</h5> 
+    <ul id="user-list"></ul>
+  </div>
+
+  <!-- Registrar Ejercicio -->
+  <h2>Registrar Ejercicio</h2>
+  <h5>POST /api/users/:_id/exercises</h5>
+  <form id="create-exercise-form">
+    <select id="user-id" required></select>
+    <input type="text" id="exercise-description" placeholder="Descripción del ejercicio" required>
+    <input type="number" id="exercise-duration" placeholder="Duración (minutos)" required>
+    <input type="date" id="exercise-date">
+    <button type="submit">Registrar Ejercicio</button>
+  </form>
+
+  <div class="log-list">
+    <h3>Log de Ejercicios</h3>
+    <h5>GET /api/users/:_id/logs</h5>
+    <ul id="exercise-log"></ul>
+  </div>
+
+  <script>
+    const apiUrl = 'http://localhost:3000/api'; // Cambiar la URL del servidor si está desplegado en producción
+
+    // Crear usuario
+    const createUserForm = document.getElementById('create-user-form');
+    createUserForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('username').value;
+
+      const response = await fetch(`${apiUrl}/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username })
+      });
+
+      const data = await response.json();
+      alert(`Usuario creado: ${data.username} (${data._id})`);
+      loadUsers();
+    });
+
+    // Cargar usuarios
+    async function loadUsers() {
+      const response = await fetch(`${apiUrl}/users`);
+      const users = await response.json();
+
+      const userList = document.getElementById('user-list');
+      const userSelect = document.getElementById('user-id');
+      userList.innerHTML = '';
+      userSelect.innerHTML = '';
+
+      users.forEach(user => {
+        const userItem = document.createElement('li');
+        userItem.textContent = `${user.username} (${user._id})`;
+        userList.appendChild(userItem);
+
+        const option = document.createElement('option');
+        option.value = user._id;
+        option.textContent = user.username;
+        userSelect.appendChild(option);
+      });
+    }
+
+    loadUsers();
+
+    // Registrar ejercicio
+    const createExerciseForm = document.getElementById('create-exercise-form');
+    createExerciseForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const userId = document.getElementById('user-id').value;
+      const description = document.getElementById('exercise-description').value;
+      const duration = document.getElementById('exercise-duration').value;
+      const date = document.getElementById('exercise-date').value;
+
+      const response = await fetch(`${apiUrl}/users/${userId}/exercises`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description, duration, date })
+      });
+
+      const data = await response.json();
+      alert(`Ejercicio registrado para ${data.username}: ${data.description} (${data.duration} minutos)`);
+      loadLogs(userId);
+    });
+
+    // Cargar log de ejercicios
+    async function loadLogs(userId) {
+      const response = await fetch(`${apiUrl}/users/${userId}/logs`);
+      const data = await response.json();
+
+      const logList = document.getElementById('exercise-log');
+      logList.innerHTML = '';
+
+      data.log.forEach(log => {
+        const logItem = document.createElement('li');
+        logItem.textContent = `${log.description} - ${log.duration} minutos - ${log.date}`;
+        logList.appendChild(logItem);
+      });
+    }
+  </script>
+</body>
+</html>
